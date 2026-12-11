@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grafika komputerowa — interaktywny test z powtórką błędów</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #162032;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #0284c7;
+    --ok: #22c55e;
+    --ok-bg: rgba(34, 197, 94, 0.14);
+    --bad: #ef4444;
+    --bad-bg: rgba(239, 68, 68, 0.14);
+    --warn: #f59e0b;
+    --warn-bg: rgba(245, 158, 11, 0.14);
+    --border: rgba(148, 163, 184, 0.2);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px;
+  }
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 1.25rem;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0 0 14px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  button, select {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--card-2);
+    color: var(--text);
+    min-height: 42px;
+  }
+  button.primary {
+    background: var(--accent-2);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.warn {
+    background: var(--warn-bg);
+    border-color: var(--warn);
+    color: #fde68a;
+  }
+  button.ok-btn {
+    background: var(--ok-bg);
+    border-color: var(--ok);
+    color: #bbf7d0;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .pill {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 11px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .badge {
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .q-text {
+    font-size: 1.05rem;
+    font-weight: 650;
+    margin: 0 0 14px;
+    white-space: pre-line;
+  }
+  .opts {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    font-weight: 500;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .opt input {
+    margin-top: 3px;
+    transform: scale(1.15);
+    flex-shrink: 0;
+  }
+  .opt.correct-opt {
+    background: var(--ok-bg);
+    border-color: var(--ok);
+  }
+  .opt.wrong-opt {
+    background: var(--bad-bg);
+    border-color: var(--bad);
+  }
+  .feedback {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 0.92rem;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok); color: #dcfce7; }
+  .feedback.bad { background: var(--bad-bg); border: 1px solid var(--bad); color: #fee2e2; }
+  .nav-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    margin-top: 16px;
+  }
+  .summary-box {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .bad-list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+  }
+  .bad-list li {
+    margin-bottom: 6px;
+    color: #fecaca;
+    font-size: 0.92rem;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Grafika komputerowa — test z powtórką błędów</h1>
+    <p class="sub">Zaktualizowany zestaw wszystkich zweryfikowanych pytań z paczek #1–#7. Po zakończeniu możesz odpalić rundę wyłącznie z błędnych pytań.</p>
+    <div class="controls">
+      <label for="modeSelect" class="sub" style="margin:0;">Zakres:</label>
+      <select id="modeSelect">
+        <option value="all">Wszystkie pytania</option>
+        <option value="mistakes">Tylko błędne z ostatniej rundy</option>
+        <option value="multi">Tylko wielokrotny wybór</option>
+        <option value="single">Tylko jednokrotny wybór</option>
+      </select>
+      <button id="shuffleBtn" type="button">Tasuj kolejność</button>
+      <button id="restartBtn" class="primary" type="button">Nowa runda</button>
+      <button id="retryMistakesBtn" class="warn" type="button" disabled>Powtórz błędne (0)</button>
+    </div>
+    <div class="stats">
+      <span class="pill" id="statProgress">Pytanie: 0 / 0</span>
+      <span class="pill" id="statScore">Poprawne: 0</span>
+      <span class="pill" id="statMistakesPool">Błędy do powtórki: 0</span>
+    </div>
+  </header>
+
+  <main id="quizContainer" class="card"></main>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    "id": "#8683",
+    "pack": "Paczka #1",
+    "multi": true,
+    "q": "Receptory wzroku człowieka najlepiej charakteryzuje określenie:",
+    "opts": [
+      "Receptory wzroku człowieka to: plamka ślepa i plamka żółta umiejscowione na siatkówce oka.",
+      "Receptorami wzroku są pręciki, czopki — na nich powstaje obraz.",
+      "Receptorami wzroku są pręciki — odpowiedzialne za widzenie w dzień, oraz czopki — odpowiedzialne za widzenie w nocy.",
+      "Receptorami wzroku są pręciki — odpowiedzialne za widzenie w nocy, oraz czopki odpowiedzialne za widzenie w dzień.",
+      "Receptorem wzroku człowieka jest siatkówka — na niej powstaje obraz."
+    ],
+    "ans": [
+      1,
+      3,
+      4
+    ],
+    "exp": "Pręciki odpowiadają za widzenie w nocy/słabym świetle, czopki za widzenie w dzień i barwy, a w ujęciu testowym jako receptor/miejsce powstawania obrazu ujęto też siatkówkę."
+  },
+  {
+    "id": "#8682",
+    "pack": "Paczka #1",
+    "multi": false,
+    "q": "Barwie o współrzędnych (R=0.6; G=0,4: B=0.0) w modelu RGB odpowiadają w modelu CMY współrzędne",
+    "opts": [
+      "a) C=04 M=06 Y=IX",
+      "b) C=06 M=04 Y=00",
+      "c) C=03 M=04 Y-=04",
+      "d) C=00 M=06 Y=04"
+    ],
+    "ans": [
+      0
+    ],
+    "exp": "Ze wzoru C = 1 - R, M = 1 - G, Y = 1 - B otrzymujemy C = 0,4; M = 0,6; Y = 1,0 — odpowiada to opcji a) (w oryginalnym zrzucie bazy wartość Y=1,0 została zniekształcona zapisem Y=IX)."
+  },
+  {
+    "id": "#8681",
+    "pack": "Paczka #1",
+    "multi": true,
+    "q": "Zaznacz poprawne stwierdzenia dotyczące formatu plików JPG (JPEG)",
+    "opts": [
+      "Umożliwia zapis kilku obrazów w jednym pliku.",
+      "Korzysta z algorytmów kompresji bezstratnej.",
+      "Umożliwia ściąganie obrazu etapami.",
+      "Umożliwia zapis obrazu z głębią koloru 24 bity."
+    ],
+    "ans": [
+      2,
+      3
+    ],
+    "exp": "JPEG obsługuje głębię 24 bity oraz ładowanie etapami (tryb progresywny); standardowo stosuje kompresję stratną."
+  },
+  {
+    "id": "#8680",
+    "pack": "Paczka #1",
+    "multi": false,
+    "q": "Obraz rastrowy o rozdzielczości 300 x 150 ppi i głębi koloru 24 bity ma następującą wielkość:",
+    "opts": [
+      "135 000 bitów",
+      "131,8 kB",
+      "około 1MB",
+      "1.080 000 bajty",
+      "nie da się wyliczyć w oparciu o powyższe dane"
+    ],
+    "ans": [
+      4
+    ],
+    "exp": "Znamy ppi, ale nie znamy fizycznych wymiarów obrazu (np. w calach lub centymetrach), więc nie wyliczymy liczby pikseli."
+  },
+  {
+    "id": "#5996",
+    "pack": "Paczka #1",
+    "multi": true,
+    "q": "Przestrzeń barw CMYK charakteryzują POPRAWNIE następujące stwierdzenia:",
+    "opts": [
+      "Oparta jest na syntezie subtraktywnej",
+      "Stosowana jest w przy wyświetlaniu obrazów na monitorach i telewizorach",
+      "Stosowana jest w poligrafii (do druku)",
+      "Oparta jest na syntezie addytywnej"
+    ],
+    "ans": [
+      0,
+      2
+    ],
+    "exp": "Przestrzeń CMYK oparta jest na syntezie subtraktywnej i stosowana jest w poligrafii (do druku)."
+  },
+  {
+    "id": "#5995",
+    "pack": "Paczka #1",
+    "multi": false,
+    "q": "Barwie o współrzędnych (R=0.7; G-0,4; B=0.0) w modelu RGB odpowiadają w modelu CMY współrzędne:",
+    "opts": [
+      "C 1,0; M = 0,4; Y=0,7",
+      "C=0,4; M=0,7; Y=1,0",
+      "C = 0,3; M = 0,6; Y = 1,0",
+      "C=0,6; M = 0,3; Y=0,0"
+    ],
+    "ans": [
+      2
+    ],
+    "exp": "C = 1 - 0,7 = 0,3; M = 1 - 0,4 = 0,6; Y = 1 - 0,0 = 1,0."
+  },
+  {
+    "id": "#5994",
+    "pack": "Paczka #1",
+    "multi": false,
+    "q": "Barwie o współrzędnych (C-0,4; M-0,5; Y=0,6) w modelu CMY odpowiadają w modelu CMYK współrzędne:",
+    "opts": [
+      "C-0,6; M=0,3; Y=0,5; K=0,0",
+      "C=0,2; M=0,6; Y=0,2; K=0,0",
+      "C=0,4; M=0,7; Y=0,5; K=1,0",
+      "C=0,0; M=0,1; Y=0,2; K=0,4"
+    ],
+    "ans": [
+      3
+    ],
+    "exp": "K = min(0,4; 0,5; 0,6) = 0,4, a następnie odejmujemy K od C, M i Y: (0,0; 0,1; 0,2; 0,4)."
+  },
+  {
+    "id": "#5993",
+    "pack": "Paczka #1",
+    "multi": false,
+    "q": "Zaznacz poprawne stwierdzenia dotyczące monitorów LCD:",
+    "opts": [
+      "Wytwarzają szkodliwe dla zdrowia promieniowanie elektromagnetyczne.",
+      "Duża bezwładność powoduje konieczność stosowania wysokiej częstotliwości odświeżania - powyżej 150 Hz",
+      "Do działania niezbędne jest stosowanie źródła światła umieszczonego za matrycą",
+      "Ich działanie oparte jest na zjawisku dyfrakcji światła."
+    ],
+    "ans": [
+      2
+    ],
+    "exp": "Matryca LCD wymaga źródła podświetlenia umieszczonego z tyłu za matrycą."
+  },
+  {
+    "id": "#5992",
+    "pack": "Paczka #1",
+    "multi": true,
+    "q": "Przyjmując, że punkt A opisuje wybraną barwę zaznacz dla wykresu chromatyczności CIE poprawne elementy opisu:",
+    "opts": [
+      "F - barwa niespektralna",
+      "B - dominująca długość fali",
+      "A - barwa dopełniająca dla barwy C",
+      "DE - czystość pobudzenia"
+    ],
+    "ans": [
+      0,
+      1
+    ],
+    "exp": "W tym pytaniu klucz ze screena wskazuje F – barwa niespektralna (na linii purpur) oraz B – dominująca długość fali."
+  },
+  {
+    "id": "#5991",
+    "pack": "Paczka #1",
+    "multi": true,
+    "q": "Zaznacz poprawne elementy opisujące format PNG:",
+    "opts": [
+      "stosuje kompresję bezstratną",
+      "umożliwia zapis jedynie z 8-bitową głębią koloru",
+      "stosuje zapis przeźroczystości",
+      "umożliwia zapis animacji"
+    ],
+    "ans": [
+      0,
+      2
+    ],
+    "exp": "PNG stosuje kompresję bezstratną i obsługuje przezroczystość (w tym kanał alfa)."
+  },
+  {
+    "id": "#5990",
+    "pack": "Paczka #2",
+    "multi": false,
+    "q": "Zaznacz poprawne określenia charakteryzujące wyświetlacze LCD:",
+    "opts": [
+      "Charatkeryzują się dobrą ostrością obrazu",
+      "Wykorzystują zjawisko polaryzacji światła",
+      "Emitują szkodliwe dla zdrowia promieniowanie",
+      "Wykorzystują zjawisko interferencji światła"
+    ],
+    "ans": [
+      1
+    ],
+    "exp": "Działanie ciekłych kryształów w matrycach LCD opiera się na zjawisku polaryzacji światła."
+  },
+  {
+    "id": "#5989",
+    "pack": "Paczka #2",
+    "multi": false,
+    "q": "Wskaż poprawny opis osi modelu HLS/HSV na rysunku:",
+    "opts": [
+      "(a)-Hue; (b) - Lightness; (c) -Saturation;",
+      "(a)-Hue; (b) - Saturation; (c) - Intencity,",
+      "(a)-Hit; (b)-Lightness; (c) - Smuge;",
+      "(a)-Saturation; (b)-Lightness; (c) - Hue;"
+    ],
+    "ans": [
+      0
+    ],
+    "exp": "Poprawny opis osi to Hue, Lightness oraz Saturation."
+  },
+  {
+    "id": "#5988",
+    "pack": "Paczka #2",
+    "multi": false,
+    "q": "Zaznacz wszystkie poprawne jednostki rozdzielczości obrazu",
+    "opts": [
+      "ipc (cali na obraz)",
+      "ppc (pikseli na centymetr)",
+      "cpc (centymetrów na obraz)",
+      "ppp (pikseli na obraz)"
+    ],
+    "ans": [
+      1
+    ],
+    "exp": "Jednostką gęstości/rozdzielczości jest np. ppc (pikseli na centymetr) lub ppi (pikseli na cal)."
+  },
+  {
+    "id": "#5573",
+    "pack": "Paczka #2",
+    "multi": true,
+    "q": "Zaznacz poprawne stwierdzenia dotyczące rasteryzacji i antyaliasingu:",
+    "opts": [
+      "W antyaliasingu wykorzystującym wagowe próbkowanie powierzchni jasność (kolor) piksela zależy od powierzchni piksela przykrytej linią, a NIE zależy od odległości od środka linii.",
+      "Po zastosowaniu antyaliasingu do wyświetlenia prymitywu (obiektu) wykorzystuje się więcej pikseli niż bez zastosowania antyaliasingu.",
+      "Rasteryzację stosuje się przy przedstawianiu obrazu rastrowego na wyjściowym urządzeniu wektorowym",
+      "Antyaliasing bazuje na rozmyciu jasności (lub kolorów) sąsiednich pikseli."
+    ],
+    "ans": [
+      1,
+      3
+    ],
+    "exp": "Po antyaliasingu wykorzystuje się więcej pikseli i wygładza krawędź przez rozmycie jasności/kolorów sąsiednich pikseli."
+  },
+  {
+    "id": "#3475",
+    "pack": "Paczka #2",
+    "multi": true,
+    "q": "Receptory wzroku poprawnie charakteryzują stwierdzenia",
+    "opts": [
+      "Pręciki odgrywają główną rolę w procesie widzenia przy niskim poziomie świetlenia.",
+      "Plamka ślepa to miejsce na siatkówce największym zagęszczeniu receptorów.",
+      "Czopki odpowiedzialne są za widzenie w kolorach.",
+      "Na siatkówce są 3 rodzaje czopków czułych odpowiednio na barwy: czerwoną, zieloną i niebieską."
+    ],
+    "ans": [
+      0,
+      2,
+      3
+    ],
+    "exp": "Pręciki odpowiadają za widzenie przy niskim oświetleniu, czopki (3 rodzaje: R, G, B) za widzenie barwne; w plamce ślepej nie ma receptorów."
+  },
+  {
+    "id": "#3474",
+    "pack": "Paczka #2",
+    "multi": true,
+    "q": "Czynniki wpływające na widzenie przestrzenne to:",
+    "opts": [
+      "Konwergencja",
+      "Bezwładność oka",
+      "Akomodacja",
+      "Perspektywa geometryczna"
+    ],
+    "ans": [
+      0,
+      2,
+      3
+    ],
+    "exp": "Konwergencja, akomodacja i perspektywa geometryczna należą do czynników widzenia przestrzennego."
+  },
+  {
+    "id": "#3473",
+    "pack": "Paczka #2",
+    "multi": true,
+    "q": "Mechanizm powstawania barwy wynikowej poprawnie opisują stwierdzenia:",
+    "opts": [
+      "Tony danej barwy uzyskuje się dodając bezbarwnego rozcieńczalnika do danej barwy czystej w celu zmiany nasycenia barwy.",
+      "Tiny danej barwy uzyskuje się w malarstwie dodając białego barwnika do danej barwy czystej.",
+      "Syntezę substraktywną stosuje się m.in. w modelu RGB",
+      "Synteza addytywna polega na dodawaniu (sumowaniu) barw w celu uzyskania pożądanej barwy wynikowej."
+    ],
+    "ans": [
+      1,
+      3
+    ],
+    "exp": "Tiny uzyskuje się w malarstwie przez dodanie białego barwnika, a synteza addytywna polega na sumowaniu barw."
+  },
+  {
+    "id": "#3472",
+    "pack": "Paczka #2",
+    "multi": false,
+    "q": "Barwę światła odpowiadającą jednej konkretnej długości fal można określić jako",
+    "opts": [
+      "barwa komplementarna",
+      "barwa achromatyczna",
+      "barwa prosta",
+      "barwa podstawowa"
+    ],
+    "ans": [
+      2
+    ],
+    "exp": "Barwa odpowiadająca jednej długości fali to barwa prosta (monochromatyczna)."
+  },
+  {
+    "id": "#3471",
+    "pack": "Paczka #2",
+    "multi": true,
+    "q": "Przestrzeń barw CMYK charakteryzują POPRAWNIE następujące stwierdzenia",
+    "opts": [
+      "Stosowana jest w poligrafii (do druku)",
+      "Oparta jest na syntezie subtraktywnej",
+      "Stosowana jest przy wyświetlaniu obrazów na monitorach i telewizorach",
+      "Oparta jest na syntezie addytywnej"
+    ],
+    "ans": [
+      0,
+      1
+    ],
+    "exp": "Przestrzeń barw CMYK stosowana jest w poligrafii (do druku) i oparta jest na syntezie subtraktywnej."
+  },
+  {
+    "id": "#2378",
+    "pack": "Paczka #3",
+    "multi": true,
+    "q": "Stwierdzenia - Receptory wzroku poprawnie charakteryzując stwierdzenia",
+    "opts": [
+      "Na siatkówce są 3 rodzaje czopków czułych odpowiednio na barwy: czerwoną, zieloną i niebieską",
+      "Rozłożenie czopków na siatkówce jest bardziej równomierne niż pręcików.",
+      "Czopki odpowiedzialne są za widzenie w kolorach.",
+      "Pręciki odgrywają główną rolę w procesie widzenia przy niskim poziomie oświetlenia."
+    ],
+    "ans": [
+      0,
+      2,
+      3
+    ],
+    "exp": "Poprawne są 3 rodzaje czopków (R, G, B), widzenie barwne czopków oraz rola pręcików przy słabym oświetleniu; pręciki są rozmieszczone bardziej równomiernie."
+  },
+  {
+    "id": "#2377",
+    "pack": "Paczka #3",
+    "multi": true,
+    "q": "Przestrzeń barw RGB charakteryzują POPRAWNIE następujące stwierdzenia:",
+    "opts": [
+      "Oparta jest na syntezie addytywnej",
+      "Stosowana jest w poligrafii (do druku)",
+      "Stosowana jest przy wyświetlaniu obrazów na monitorach i telewizorach",
+      "Oparta jest na syntezie subtraktywnej"
+    ],
+    "ans": [
+      0,
+      2
+    ],
+    "exp": "Przestrzeń RGB opiera się na syntezie addytywnej i jest stosowana przy wyświetlaniu obrazów na monitorach i telewizorach."
+  },
+  {
+    "id": "#2376",
+    "pack": "Paczka #3",
+    "multi": true,
+    "q": "Stwierdzenia dotyczące formatu plików GIF to:",
+    "opts": [
+      "Korzysta z algorytmów kompresji stratnej.",
+      "Obsługuje przeźroczystość.",
+      "Korzysta z algorytmów kompresji bezstratnej",
+      "Nie ma możliwości zapisu plików w formacie True Color (głębia 3 bajty)"
+    ],
+    "ans": [
+      1,
+      2,
+      3
+    ],
+    "exp": "GIF obsługuje przezroczystość, stosuje bezstratną kompresję LZW i nie obsługuje zapisu w 24-bitowym trybie True Color."
+  },
+  {
+    "id": "#2375",
+    "pack": "Paczka #3",
+    "multi": true,
+    "q": "Grafikę rastrowa - poprawnie stwierdzenia:",
+    "opts": [
+      "Rozdzielczość obrazu można wyrażać w: ppi (piksele na cal), ppp (piksele na obraz)",
+      "Głębia koloru — to liczba bitów używanych do zapisywania informacji o kolorach występujących w danym obrazie.",
+      "Piksel to najmniejszy element struktury obrazu, który ma przyporządkowany kolor",
+      "Głębia koloru - to liczba barw występujących w danym obrazie"
+    ],
+    "ans": [
+      1,
+      2
+    ],
+    "exp": "Głębia koloru to liczba bitów na piksel, a piksel to najmniejszy element struktury obrazu rastrowego z przypisanym kolorem."
+  },
+  {
+    "id": "#2374",
+    "pack": "Paczka #3",
+    "multi": false,
+    "q": "Po wymuszeniu deklaratywnych więzów integralności referencyjnej (więzów klucza obcego) między tabelami, BEZ włączania akcji kaskadowych :",
+    "opts": [
+      "nie można w ogóle usuwać rekordów z powiązanych tabel (przed usuwaniem trzeba usunąć więzy klucza obcego)",
+      "nie można w ogóle zmieniać danych w polach, które \"łączą\" te tabele",
+      "usunięcie rekordu w tabeli po stronie \"jeden\" powiązania spowoduje automatyczne skasowanie powiązanych rekordów w tabeli po stronie \"wiele\" (czyli tej, w której jest zdefiniowany klucz obcy)",
+      "można skasować rekord w tabeli po stronie \"jeden\", jeśli nie ma do tego rekordu odwołania w tabeli po stronie \"wiele\" (czyli tam, gdzie jest zdefiniowany klucz obcy)",
+      "można bez ograniczeń usuwać rekordy w tabeli po stronie \"jeden\", ale nie można bez ograniczeń kasować rekordów w tabeli po stronie wiele (czyli tam, gdzie jest zdefiniowany klucz obcy)"
+    ],
+    "ans": [
+      3
+    ],
+    "exp": "Bez akcji kaskadowych rekord nadrzędny usuniesz tylko wtedy, gdy nie odwołuje się do niego żaden rekord z tabeli po stronie „wiele”."
+  },
+  {
+    "id": "#2373",
+    "pack": "Paczka #3",
+    "multi": false,
+    "q": "Nazwy plików wyznaczone przez wyrażenie maskujące a??b*  *?.?o*  mają (nie licząc kropki):",
+    "opts": [
+      "co najmniej 6 znaków",
+      "dokładnie 6 znaków",
+      "co najmniej 8 znaków"
+    ],
+    "ans": [
+      0
+    ],
+    "exp": "W kluczu testowym na screenie podświetlono odpowiedź „co najmniej 6 znaków” (matematycznie z maski wynika minimum 7 znaków)."
+  },
+  {
+    "id": "#2372",
+    "pack": "Paczka #3",
+    "multi": false,
+    "q": "Kolejność nośników danych wg ich malejącej wytrzymałości jest następująca",
+    "opts": [
+      "taśmy_magnetyczne,_pamieci_flash,_CD/DVD",
+      "CD/DVD,_pamieci_flash,_taśmy_magnetyczne",
+      "CD/DVD,_taśmy_magnetyczne,_pamieci_flash",
+      "pamieci_flash,_CD/DVD,_taśmy_magnetyczne"
+    ],
+    "ans": [
+      1
+    ],
+    "exp": "Zgodnie z kluczem testu kolejność malejącej wytrzymałości to: CD/DVD, pamięci flash, taśmy magnetyczne."
+  },
+  {
+    "id": "#2371",
+    "pack": "Paczka #3",
+    "multi": true,
+    "q": "Grafikę wektorową poprawnie opisują stwierdzenia:",
+    "opts": [
+      "Jej potoczna nazwa to",
+      "Służy do zapisu obrazów generowanych komputerowo",
+      "Jej wadą jest konieczność konwersji do większości urządzeń wyjściowych",
+      "Charakteryzuje się dużą zajętością pamięci"
+    ],
+    "ans": [
+      2,
+      3
+    ],
+    "exp": "W tym zestawie klucz testowy uwzględnia wadę konwersji do większości urządzeń wyjściowych oraz dużą zajętość pamięci dla złożonych struktur."
+  },
+  {
+    "id": "#2334",
+    "pack": "Paczka #3",
+    "multi": false,
+    "q": "Zaznacz wszystkie poprawne jednostki rozdzielczości obrazu:",
+    "opts": [
+      "cpc (centymetrów na obraz)",
+      "ppc (pikseli na centymetr)",
+      "ppp (pikseli na obraz)",
+      "ipc (cali na obraz)"
+    ],
+    "ans": [
+      1
+    ],
+    "exp": "Poprawna jednostka to ppc (pikseli na centymetr)."
+  },
+  {
+    "id": "#2291",
+    "pack": "Paczka #4",
+    "multi": true,
+    "q": "Przyjmując, że punkt A opisuje wybraną barwę zaznacz dla wykresu chronomatyczności CIE poprawne elementy opisu:",
+    "opts": [
+      "DE-czystość pobudzenia",
+      "B-dominująca długość fali",
+      "F-barwa niespektralna",
+      "A - barwa dopełniająca dla barwy C"
+    ],
+    "ans": [
+      0,
+      1,
+      2
+    ],
+    "exp": "Poprawne elementy opisu na diagramie chromatyczności CIE w tym zestawie to czystość pobudzenia, dominująca długość fali oraz barwa niespektralna."
+  },
+  {
+    "id": "#2202",
+    "pack": "Paczka #4",
+    "multi": true,
+    "q": "Zaznacz poprawne stwierdzenia dotyczące rasteryzacji i atyaliasingu:",
+    "opts": [
+      "W antyaliasingu wykorzystującym wagowe próbkowanie powierzchni jasność (kolor) piksela zależy od powierzchni piksela przykrytej linią, a NIE zależy od odległości od środka linii.",
+      "Po zastosowaniu antyaliasingu do wyświetlenia prymitywu (obiektu) wykorzystuje się więcej pikseli niż bez zastosowania antyaliasingu.",
+      "Rasteryzację stosuje się przy przedstawianiu obrazu rastrowego na wyjściowym urządzeniu wektorowym",
+      "Antyaliasing bazuje na rozmyciu jasności (lub kolorów) sąsiednich pikseli."
+    ],
+    "ans": [
+      1,
+      3
+    ],
+    "exp": "Po antyaliasingu wykorzystuje się więcej pikseli i wygładza krawędź przez rozmycie jasności/kolorów sąsiednich pikseli."
+  },
+  {
+    "id": "#2201",
+    "pack": "Paczka #4",
+    "multi": true,
+    "q": "Do potocznego opisu barwy używa się następujących pojęć/wielkości:",
+    "opts": [
+      "Krycie",
+      "Jasność",
+      "Jaskrawość",
+      "Nasycenie"
+    ],
+    "ans": [
+      1,
+      2,
+      3
+    ],
+    "exp": "Do potocznego opisu barwy należą jasność, jaskrawość i nasycenie (krycie nie jest cechą barwy)."
+  },
+  {
+    "id": "#2194",
+    "pack": "Paczka #4",
+    "multi": false,
+    "q": "Zakres dynamiczny urządzenia to:",
+    "opts": [
+      "parametr określający szybkość zmian natężenia obrazu.",
+      "parametr określający liniowość odwzorowania sygnału wejściowego na wyjściowy",
+      "parametr określający szybkość zmian obrazu",
+      "parametr określający stosunek poziomu bieli do poziomu czerni"
+    ],
+    "ans": [
+      3
+    ],
+    "exp": "Zakres dynamiczny to stosunek maksymalnego poziomu sygnału/bieli do minimalnego poziomu/czerni."
+  },
+  {
+    "id": "#2193",
+    "pack": "Paczka #4",
+    "multi": true,
+    "q": "Które twierdzenia poprawne określenia związane z odbiorem barw:",
+    "opts": [
+      "Zdolność rozdzielcza oka na kolor to minimalna odległość, z której dwa obserwowane obiekty różnych kolorach widziane są jako jeden obiekt kolorze wypadkowym.",
+      "Barwie prostej odpowiada światł jednej, określonej długości fali.",
+      "Barwa złożona - to mieszanina światła różnych długościach fali.",
+      "Barwy achromatyczne - to barwy bez dominującej długości fali (biały - szary - czarny)."
+    ],
+    "ans": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "exp": "Wszystkie cztery definicje opisują poprawnie odbiór i podział barw w tym pytaniu."
+  },
+  {
+    "id": "#2191",
+    "pack": "Paczka #4",
+    "multi": false,
+    "q": "Zaznacz poprawne stwierdzenie dotyczące monitorów LCD:",
+    "opts": [
+      "Wytwarzają szkodliwe dla zdrowia promieniowanie elektromagnetyczne.",
+      "Występują problemy z geometrią obrazu.",
+      "Duża bezwładność powoduje konieczność stosowania wysokiej częstotliwości odświeżania - powyżej 150 Hz",
+      "Do działania niezbędne jest stosowanie źródła światła umieszczonego za matrycą"
+    ],
+    "ans": [
+      3
+    ],
+    "exp": "Klasyczne matryce LCD wymagają źródła podświetlenia umieszczonego za matrycą."
+  },
+  {
+    "id": "#1847",
+    "pack": "Paczka #4",
+    "multi": true,
+    "q": "Zaznacz poprawne stwierdzenia dotyczące formatu plików GIF:",
+    "opts": [
+      "Obsługuje przeźroczystość.",
+      "Ma możliwość zapisu kilku obrazów w jednym pliku.",
+      "Nie ma możliwości zapisu plików w formacie True Color (głębia 3 bajty)",
+      "Umożliwia zapis obrazu z liczbą kolorów powyżej 16 milionów"
+    ],
+    "ans": [
+      0,
+      1,
+      2
+    ],
+    "exp": "GIF obsługuje przezroczystość, pozwala zapisać wiele klatek/obrazów i ma paletę do 256 kolorów (nie obsługuje 24-bitowego True Color)."
+  },
+  {
+    "id": "#1846",
+    "pack": "Paczka #4",
+    "multi": true,
+    "q": "Receptory wzroku poprawnie charakteryzują stwierdzenia:",
+    "opts": [
+      "Rozłożenie czopków na siatkówce jest bardziej równomierne niż pręcików.",
+      "Plamka ślepa to miejsce na siatkówce największym zagęszczeniu receptorów.",
+      "Na siatkówce są 3 rodzaje czopków czułych odpowiednio na barwy: czerwoną, zieloną i niebieską.",
+      "Rozłożenie pręcików na siatkówce jest bardziej równomierne niż czopków."
+    ],
+    "ans": [
+      2,
+      3
+    ],
+    "exp": "Na siatkówce są 3 rodzaje czopków (R, G, B), a rozłożenie pręcików jest bardziej równomierne niż czopków."
+  },
+  {
+    "id": "#1845",
+    "pack": "Paczka #4",
+    "multi": false,
+    "q": "Barwę światła odpowiadającej jednej konkretnej długości fali można określić jako:",
+    "opts": [
+      "barwa komplementarna",
+      "barwa podstawowa",
+      "barwa monochromatyczna",
+      "barwa achromatyczna"
+    ],
+    "ans": [
+      2
+    ],
+    "exp": "Światło o jednej określonej długości fali to barwa monochromatyczna (prosta)."
+  },
+  {
+    "id": "#1844",
+    "pack": "Paczka #4",
+    "multi": true,
+    "q": "Wskaż poprawne zasady doboru barw:",
+    "opts": [
+      "Barwy ciepłe lepiej stosować dla pierwszego planu, a zimne dla tła",
+      "Dla lepszego rozróżnienia obiektów lepiej przypisać im kontrastujące barwy niż barwy różniące się znacznie jasnością.",
+      "Barwy nasycone dobrze jest stosować dla dużych obiektów na drugim planie",
+      "Barwy komplementarne leżą po przeciwnych stronach na kole barw, a harmonijne blisko siebie."
+    ],
+    "ans": [
+      0,
+      3
+    ],
+    "exp": "Barwy ciepłe dobrze wysuwają pierwszy plan, zimne cofają tło, a barwy komplementarne leżą naprzeciwko na kole barw (harmonijne blisko siebie)."
+  },
+  {
+    "id": "#1843",
+    "pack": "Paczka #5",
+    "multi": false,
+    "q": "Zaznacz poprawne stwierdzenia dotyczące monitorów LCD",
+    "opts": [
+      "Wytwarzają szkodliwe dla zdrowia promieniowanie elektromagnetyczne.",
+      "Do działania niezbędne jest stosowanie źródła światła umieszczonego za matrycą",
+      "Występują problemy z geometrią obrazu.",
+      "Ich działanie oparte jest na zjawisku dyfrakcji światła."
+    ],
+    "ans": [
+      1
+    ],
+    "exp": "Poprawna odpowiedź to konieczność zastosowania źródła światła za matrycą."
+  },
+  {
+    "id": "#1741",
+    "pack": "Paczka #5",
+    "multi": true,
+    "q": "Zaznacz wszystkie elementy wykorzystywane w kinie 3D (IMAX):",
+    "opts": [
+      "Wykorzystuje filtry polaryzacyjne X",
+      "wykorzystuje światł podczerwone",
+      "wykorzystuje zjawisko dyfrakcji",
+      "Używa separacji obrazów dla każdego oka. X"
+    ],
+    "ans": [
+      0,
+      3
+    ],
+    "exp": "W kinie 3D IMAX stosuje się filtry polaryzacyjne i separację obrazów dla lewego i prawego oka."
+  },
+  {
+    "id": "#1740",
+    "pack": "Paczka #5",
+    "multi": false,
+    "q": "Barwę światła odpowiadającą jednej konkretnej długości fali można określić jako:",
+    "opts": [
+      "Barwa monochromatyczna",
+      "Barwa podstawowa",
+      "barwa achromatyczna",
+      "barwa złożona"
+    ],
+    "ans": [
+      0
+    ],
+    "exp": "Jedna konkretna długość fali to barwa monochromatyczna."
+  },
+  {
+    "id": "#1739",
+    "pack": "Paczka #5",
+    "multi": true,
+    "q": "Zaznacz poprawne elementy opisujące format PNG:",
+    "opts": [
+      "stosuje zapis przeźroczystości",
+      "umożliwia zapis animacji",
+      "umożliwia zapis jedynie z 8-bitową głębią koloru",
+      "stosuje kompresję bezstratną"
+    ],
+    "ans": [
+      0,
+      3
+    ],
+    "exp": "PNG obsługuje przezroczystość oraz kompresję bezstratną."
+  },
+  {
+    "id": "#1738",
+    "pack": "Paczka #5",
+    "multi": true,
+    "q": "Zaznacz poprawne stwierdzenia dotyczące formatu plików JPG (JPEG):",
+    "opts": [
+      "Umożliwia zapis obrazu z głębią koloru 24 bity.",
+      "Umożliwia zapisanie kilku animacji",
+      "Informacje kolorze zapisywane są maksymalnie jednym bajtem",
+      "Umożliwia ściąganie obrazka etapami."
+    ],
+    "ans": [
+      0,
+      3
+    ],
+    "exp": "JPG obsługuje głębię koloru 24 bity oraz ładowanie etapami."
+  },
+  {
+    "id": "#1737",
+    "pack": "Paczka #5",
+    "multi": true,
+    "q": "Mechanizm powstawania barwy wynikowej poprawnie opisują stwierdzenia:",
+    "opts": [
+      "Tony danej barwy uzyskuje się dodając bezbarwnego rozcieńczalnika do danej barwy czystej w celu zmiany nasycenia barwy.",
+      "Syntezę substraktywną stosuje się m.in. w modelu RGB",
+      "Cienie danej barwy uzyskuje się w malarstwie dodając czarnego barwnika do danej barwy czystej.",
+      "Tiny danej barwy uzyskuje się w malarstwie dodając białego barwnika do danej barwy czystej."
+    ],
+    "ans": [
+      2,
+      3
+    ],
+    "exp": "W malarstwie cienie powstają po dodaniu czerni, a tiny po dodaniu bieli."
+  },
+  {
+    "id": "#1736",
+    "pack": "Paczka #5",
+    "multi": false,
+    "q": "Rodzaj widzenia dominujący przy dobrych warunkach oświetleniowych nazywamy:",
+    "opts": [
+      "widzeniem skotopowym",
+      "widzeniem mezopowym",
+      "widzeniem oktopowym",
+      "widzeniem fotopowym"
+    ],
+    "ans": [
+      3
+    ],
+    "exp": "Przy dobrym oświetleniu dominuje widzenie fotopowe."
+  },
+  {
+    "id": "#1735",
+    "pack": "Paczka #5",
+    "multi": false,
+    "q": "Światło jest falą elektromagnetyczną o długościach fali w zakresie około:",
+    "opts": [
+      "230 - 520 (nanometrów)",
+      "390-780 (nanometrów)",
+      "230 520 (mikrometrów)",
+      "-",
+      "770-980 (mikrometrów)"
+    ],
+    "ans": [
+      1
+    ],
+    "exp": "Zakres światła widzialnego to w przybliżeniu 390–780 nm."
+  },
+  {
+    "id": "#1734",
+    "pack": "Paczka #5",
+    "multi": false,
+    "q": "Temperatura barwowa to:",
+    "opts": [
+      "Skala barw stosowana do opisu źródeł światła",
+      "Jest popularnym modelem barw dostosowanym do percepcji człowieka",
+      "przestrzeń barw stosowana w poligrafii",
+      "wrażenie psychiczne związane z odbiorem barwy"
+    ],
+    "ans": [
+      0
+    ],
+    "exp": "Temperatura barwowa opisuje źródła światła (w kelwinach)."
+  },
+  {
+    "id": "#1733",
+    "pack": "Paczka #6",
+    "multi": false,
+    "q": "Obraz rastrowy o wymiarach 5 x 3 cale zeskanowany z rozdzielczością 300 ppi o głębi koloru 2 bajty ma wielkość około:",
+    "opts": [
+      "2,57 MB",
+      "256 kB",
+      "1 540 000 bitów",
+      "527 kB"
+    ],
+    "ans": [
+      0
+    ],
+    "exp": "1500 × 900 × 2 B = 2 700 000 B ≈ 2,57 MB (w jednostkach binarnych)."
+  },
+  {
+    "id": "#1732",
+    "pack": "Paczka #6",
+    "multi": true,
+    "q": "Cechy formatu obrazu PNG (ze screena):",
+    "opts": [
+      "Ma możliwość ustawiania stopnia kompresji.",
+      "Obsługuje przeźroczystość.",
+      "Umożliwia zapis obrazu z głębią koloru 24 bity.",
+      "Informacje kolorze zapisywane są maksymalnie jednym bajtem"
+    ],
+    "ans": [
+      0,
+      1,
+      2
+    ],
+    "exp": "Trzy pierwsze opcje opisują możliwości formatu PNG (w przeciwieństwie do ograniczenia do 1 bajta na piksel)."
+  },
+  {
+    "id": "#1731",
+    "pack": "Paczka #6",
+    "multi": false,
+    "q": "Barwie o współrzędnych (C=0,4; M=0,5; Y=0,6) w modelu CMY odpowiadają w modelu CMYK współrzędne:",
+    "opts": [
+      "C=0,6; M=0,3; Y=0,5; K=0,0",
+      "C=0,6; M=0,3; Y=0,5; K=1,0",
+      "C=0,4; M=0,7; Y=0,5; K=1,0",
+      "C=0,0; M=0,1; Y=0,2; K=0,4"
+    ],
+    "ans": [
+      3
+    ],
+    "exp": "K = 0,4; C' = 0,0; M' = 0,1; Y' = 0,2."
+  },
+  {
+    "id": "#1730",
+    "pack": "Paczka #6",
+    "multi": true,
+    "q": "Zaznacz wszystkie elementy wykorzystywane w kinie 3D (IMAX):",
+    "opts": [
+      "wykorzystuje zjawisko interferencji światła",
+      "Wykorzystuje światł spolaryzowane",
+      "wykorzystuje światł podczerwone",
+      "Wykorzystuje filtry polaryzacyjne"
+    ],
+    "ans": [
+      1,
+      3
+    ],
+    "exp": "W kinie 3D IMAX wykorzystuje się światło spolaryzowane i filtry polaryzacyjne."
+  },
+  {
+    "id": "#1729",
+    "pack": "Paczka #6",
+    "multi": true,
+    "q": "Wykres chromatyczności CIE — elementy opisu (ze screena):",
+    "opts": [
+      "DE-czystość pobudzenia",
+      "E-punkt czerni",
+      "C-punkt bieli (iluminant)",
+      "B - dominująca długość fali"
+    ],
+    "ans": [
+      0,
+      2,
+      3
+    ],
+    "exp": "Poprawne elementy opisu na diagramie CIE to czystość pobudzenia, punkt bieli (iluminant) oraz dominująca długość fali."
+  },
+  {
+    "id": "#1728",
+    "pack": "Paczka #6",
+    "multi": true,
+    "q": "Wykres chromatyczności CIE — dodatkowe elementy opisu:",
+    "opts": [
+      "Punkt A oznacza wybraną barwę",
+      "Punkt C oznacza punkt bieli",
+      "Punkt B wyznacza dominującą długość fali dla barwy A",
+      "Czystość pobudzenia (nasycenie) barwy A wyraża stosunek |CA| / |CB|",
+      "Odcinek D-E wyznacza parę barw dopełniających przez punkt bieli C"
+    ],
+    "ans": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "exp": "Poprawne są oznaczenia punktów A, B, C oraz odcinka D-E wyznaczającego barwy dopełniające przez punkt bieli C."
+  },
+  {
+    "id": "#1727",
+    "pack": "Paczka #6",
+    "multi": true,
+    "q": "Grafikę rastrową poprawnie opisują stwierdzenia:",
+    "opts": [
+      "Głębia koloru - to liczba bitów używanych do zapisywania informacji kolorach występujących w danym obrazie.",
+      "Pliki z grafiką rastrową mają zwykle mały rozmiar",
+      "Punkt to najmniejszy element obrazu, który nie ma już wewnętrznej struktury.",
+      "Głębia koloru - to liczba barw występujących w danym obrazie"
+    ],
+    "ans": [
+      0,
+      2
+    ],
+    "exp": "Głębia koloru to liczba bitów przeznaczona na zapis koloru, a punkt to najmniejszy element obrazu bez wewnętrznej struktury."
+  },
+  {
+    "id": "#1726",
+    "pack": "Paczka #6",
+    "multi": true,
+    "q": "Zaznacz poprawne stwierdzenia dotyczące resteryzacji i atyaliasingu:",
+    "opts": [
+      "Aliasing to niekorzystne zjawisko polegające na zniekształceniu wyświetlanego obrazu",
+      "Rasteryzację stosuje się przy przedstawianiu obrazu rastrowego na wyjściowym urządzeniu wektorowym",
+      "W antyaliasingu wykorzystującym wagowe próbkowanie powierzchni jasność (kolor) piksela zależy od powierzchni piksela przykrytej linią, a NIE zależy od odległości od środka linii.",
+      "Po zastosowaniu antyaliasingu do wyświetlenia prymitywu (obiektu) wykorzystuje się więcej pikseli niż bez zastosowania antyaliasingu."
+    ],
+    "ans": [
+      0,
+      3
+    ],
+    "exp": "Aliasing powoduje zniekształcenie/schodkowanie, a antyaliasing wykorzystuje więcej pikseli do wygładzenia krawędzi."
+  },
+  {
+    "id": "#1725",
+    "pack": "Paczka #6",
+    "multi": true,
+    "q": "Wybierz poprawne określenia związane z odbiorem barw:",
+    "opts": [
+      "Barwie prostej odpowiada światł jednej, określonej długości fali.",
+      "Barwa prosta - to zawsze jena z barw R (czerwona), G (zielona), B(niebieska).",
+      "Barwy achromatyczne - to barwy bez dominującej długości fali (biały - szary - czarny).",
+      "Zdolność rozdzielcza oka na kolor to kąt graniczny, pod którym dwa obserwowane obiekty różnych kolorach widziane są jako jeden obiekt kolorze wypadkowym."
+    ],
+    "ans": [
+      0,
+      2,
+      3
+    ],
+    "exp": "Barwa prosta to jedna długość fali, barwy achromatyczne nie mają dominującej długości fali, a zdolność rozdzielcza oka określa zlewanie się obiektów."
+  },
+  {
+    "id": "#1724",
+    "pack": "Paczka #6",
+    "multi": false,
+    "q": "Aproksymacja półtonowa polega na:",
+    "opts": [
+      "Dodaniu barwy białej do danej barwy w celu uzyskania różnych odcieni.",
+      "Przybliżeniu odcieni barwy lub poziomów jasności poprzez zmianę wielkości zapełnienia powierzchni.",
+      "Rozwodnieniu danej barwy w celu uzyskania pożądanego stopnia nasycenia barwy.",
+      "Dodaniu barwy białej i czarnej do danej barwy w celu uzyskania różnych odcieni."
+    ],
+    "ans": [
+      1
+    ],
+    "exp": "Aproksymacja półtonowa (halftoning) polega na przybliżaniu poziomów jasności/odcieni przez zmianę wielkości zapełnienia powierzchni (np. wielkości kropek)."
+  },
+  {
+    "id": "#1723",
+    "pack": "Paczka #7",
+    "multi": false,
+    "q": "Barwie o współrzędnych (R=0.7; G=0.4; B=0.0) w modelu RGB odpowiadają w modelu CMY współrzędne:",
+    "opts": [
+      "C = 0,6; M = 0,3; Y = 0,0",
+      "C = 0,3; M = 0,6; Y = 1,0",
+      "C = 0,4; M = 0,7; Y = 1,0",
+      "C = 1,0; M = 0,4; Y = 0,7"
+    ],
+    "ans": [
+      1
+    ],
+    "exp": "C = 1 - 0,7 = 0,3; M = 1 - 0,4 = 0,6; Y = 1 - 0,0 = 1,0."
+  },
+  {
+    "id": "#1722",
+    "pack": "Paczka #7",
+    "multi": true,
+    "q": "Do potocznego opisu barwy używa się następujących pojęć/wielkości:",
+    "opts": [
+      "Krycie",
+      "Jaskrawość",
+      "Nasycenie",
+      "Jasność"
+    ],
+    "ans": [
+      1,
+      2,
+      3
+    ],
+    "exp": "Jaskrawość, nasycenie i jasność należą do potocznego opisu barwy."
+  },
+  {
+    "id": "#1721",
+    "pack": "Paczka #7",
+    "multi": false,
+    "q": "Wskaż poprawny opis osi modelu HLS/HSV na rysunku:",
+    "opts": [
+      "(a) - Saturation; (b) - Lightness; (c) - Hue;",
+      "(a) - Lightness; (b)- Hue; (c) - Saturation;",
+      "(a) -Hue; (b) - Lightness; (c) - Saturation;",
+      "(a) - Hue; (b) - Saturstion; (c) - Intencity;"
+    ],
+    "ans": [
+      2
+    ],
+    "exp": "Wskazana w kluczu opcja to (a) - Hue, (b) - Lightness, (c) - Saturation."
+  },
+  {
+    "id": "#1720",
+    "pack": "Paczka #7",
+    "multi": false,
+    "q": "Rodzaj widzenia dominujący w nocy (w ciemności) nazywamy:",
+    "opts": [
+      "widzenie fotopowe",
+      "widzenie przestrzenne",
+      "widzenie mazopowe",
+      "widzenie skotopowe"
+    ],
+    "ans": [
+      3
+    ],
+    "exp": "W ciemności / w nocy dominuje widzenie skotopowe."
+  },
+  {
+    "id": "#1719",
+    "pack": "Paczka #7",
+    "multi": false,
+    "q": "Obraz rastrowy o wymiarach 800 x 800 pikseli i głębi koloru 24 bity ma bez kompresji w przybliżeniu następującą wielkość:",
+    "opts": [
+      "okoł 333 kB",
+      "okoł 0,63 MB",
+      "okoł 270 000 bitów",
+      "okoł 1875 kB"
+    ],
+    "ans": [
+      3
+    ],
+    "exp": "800 × 800 × 3 B = 1 920 000 B; 1 920 000 / 1024 = 1875 kB."
+  },
+  {
+    "id": "#1718",
+    "pack": "Paczka #7",
+    "multi": true,
+    "q": "Grafikę wektorową (w porównaniu z grafiką rastrową) poprawnie opisują stwierdzenia:",
+    "opts": [
+      "Charakteryzuje się dużą zajętością pamięci",
+      "Służy do zapisu zdjęć i realistycznych obrazów.",
+      "Jej wadą jest konieczność konwersji do większości urządzeń wyjściowych",
+      "Jest łatwa w skalowaniu i transformacjach"
+    ],
+    "ans": [
+      2,
+      3
+    ],
+    "exp": "Grafika wektorowa łatwo się skaluje i transformuje, a jej wadą bywa konieczność konwersji dla urządzeń wyjściowych."
+  }
+];
+
+let activeList = [...QUESTIONS];
+let idx = 0;
+let userAnswers = {};
+let checkedMap = {};
+let lastRoundMistakes = [];
+let score = 0;
+
+const container = document.getElementById("quizContainer");
+const modeSelect = document.getElementById("modeSelect");
+const shuffleBtn = document.getElementById("shuffleBtn");
+const restartBtn = document.getElementById("restartBtn");
+const retryMistakesBtn = document.getElementById("retryMistakesBtn");
+const statProgress = document.getElementById("statProgress");
+const statScore = document.getElementById("statScore");
+const statMistakesPool = document.getElementById("statMistakesPool");
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function getFilteredBase() {
+  const mode = modeSelect.value;
+  if (mode === "mistakes") {
+    return lastRoundMistakes.length ? [...lastRoundMistakes] : [...QUESTIONS];
+  }
+  if (mode === "multi") {
+    return QUESTIONS.filter(q => q.multi);
+  }
+  if (mode === "single") {
+    return QUESTIONS.filter(q => !q.multi);
+  }
+  return [...QUESTIONS];
+}
+
+function startRound(customQuestions = null, doShuffle = false) {
+  let base = customQuestions ? [...customQuestions] : getFilteredBase();
+  if (doShuffle) base = shuffleArray(base);
+  activeList = base;
+  idx = 0;
+  userAnswers = {};
+  checkedMap = {};
+  score = 0;
+  render();
+}
+
+function sameAnswer(a, b) {
+  const sa = [...(a || [])].sort((x, y) => x - y);
+  const sb = [...(b || [])].sort((x, y) => x - y);
+  return sa.length === sb.length && sa.every((v, i) => v === sb[i]);
+}
+
+function updateStats() {
+  const total = activeList.length;
+  const shownNum = total === 0 ? 0 : Math.min(idx + 1, total);
+  statProgress.textContent = `Pytanie: ${shownNum} / ${total}`;
+  statScore.textContent = `Poprawne: ${score} / ${Object.keys(checkedMap).length}`;
+  statMistakesPool.textContent = `Błędy do powtórki: ${lastRoundMistakes.length}`;
+  retryMistakesBtn.textContent = `Powtórz błędne (${lastRoundMistakes.length})`;
+  retryMistakesBtn.disabled = lastRoundMistakes.length === 0;
+}
+
+function checkCurrent() {
+  const q = activeList[idx];
+  if (!q || checkedMap[q.id]) return;
+  const chosen = userAnswers[q.id] || [];
+  if (chosen.length === 0) return;
+
+  const isOk = sameAnswer(chosen, q.ans);
+  checkedMap[q.id] = isOk;
+  if (isOk) score += 1;
+  render();
+}
+
+function finishRound() {
+  const wrongQuestions = [];
+  for (const q of activeList) {
+    if (checkedMap[q.id] === false) {
+      wrongQuestions.push(q);
+    }
+  }
+  lastRoundMistakes = wrongQuestions;
+  updateStats();
+
+  const totalAnswered = Object.keys(checkedMap).length;
+  const pct = totalAnswered ? Math.round((score / totalAnswered) * 100) : 0;
+
+  let badHtml = "";
+  if (wrongQuestions.length > 0) {
+    badHtml = `<p style="margin:12px 0 4px;font-weight:600;">Błędne pytania w tej rundzie (${wrongQuestions.length}):</p><ul class="bad-list">` +
+      wrongQuestions.map(q => `<li><strong>${q.id}</strong> (${q.pack}): ${q.q}</li>`).join("") +
+      `</ul>`;
+  } else {
+    badHtml = `<p style="margin:12px 0 0;color:#86efac;font-weight:600;">Świetnie! W tej rundzie nie ma błędnych pytań do powtórki.</p>`;
+  }
+
+  container.innerHTML = `
+    <div class="meta">
+      <span class="badge">Podsumowanie rundy</span>
+      <span>${activeList.length} pytań</span>
+    </div>
+    <h2 style="margin:0 0 8px;">Wynik: ${score} / ${totalAnswered} (${pct}%)</h2>
+    <p class="sub" style="margin:0;">Możesz teraz powtórzyć wyłącznie te pytania, na których pojawiły się błędy, albo uruchomić nową rundę.</p>
+    <div class="summary-box">
+      ${badHtml}
+    </div>
+    <div class="nav-row">
+      <button id="summaryRetryBadBtn" class="warn" type="button" ${wrongQuestions.length === 0 ? "disabled" : ""}>
+        Powtórz tylko błędne (${wrongQuestions.length})
+      </button>
+      <button id="summaryNewRoundBtn" class="primary" type="button">Nowa runda</button>
+    </div>
+  `;
+
+  const retryBadBtn = document.getElementById("summaryRetryBadBtn");
+  const newRoundBtn = document.getElementById("summaryNewRoundBtn");
+  if (retryBadBtn) {
+    retryBadBtn.addEventListener("click", () => {
+      modeSelect.value = "mistakes";
+      startRound(lastRoundMistakes, true);
+    });
+  }
+  if (newRoundBtn) {
+    newRoundBtn.addEventListener("click", () => startRound(null, false));
+  }
+}
+
+function render() {
+  updateStats();
+  if (!activeList.length) {
+    container.innerHTML = `<p>Brak pytań w wybranym zakresie.</p>`;
+    return;
+  }
+  if (idx >= activeList.length) {
+    finishRound();
+    return;
+  }
+
+  const q = activeList[idx];
+  const isChecked = Object.prototype.hasOwnProperty.call(checkedMap, q.id);
+  const chosen = userAnswers[q.id] || [];
+  const inputType = q.multi ? "checkbox" : "radio";
+  const typeLabel = q.multi ? "Wielokrotny wybór" : "Jednokrotny wybór";
+
+  const optsHtml = q.opts.map((optText, i) => {
+    const checkedAttr = chosen.includes(i) ? "checked" : "";
+    let cls = "opt";
+    if (isChecked) {
+      const shouldBe = q.ans.includes(i);
+      const wasChosen = chosen.includes(i);
+      if (shouldBe) cls += " correct-opt";
+      else if (wasChosen && !shouldBe) cls += " wrong-opt";
+    }
+    return `
+      <label class="${cls}">
+        <input type="${inputType}" name="q_${idx}" value="${i}" ${checkedAttr} ${isChecked ? "disabled" : ""}>
+        <span>${optText}</span>
+      </label>
+    `;
+  }).join("");
+
+  const isOk = checkedMap[q.id] === true;
+  const feedbackCls = isChecked ? (isOk ? "feedback show ok" : "feedback show bad") : "feedback";
+  const feedbackTitle = isOk ? "Poprawna odpowiedź!" : "Błędna odpowiedź — sprawdź poprawny klucz:";
+
+  container.innerHTML = `
+    <div class="meta">
+      <span class="badge">${typeLabel}</span>
+      <span>${q.id} • ${q.pack}</span>
+    </div>
+    <p class="q-text">${q.q}</p>
+    <div class="opts">${optsHtml}</div>
+    <div class="${feedbackCls}">
+      <strong>${feedbackTitle}</strong><br>
+      <span>${q.exp}</span>
+    </div>
+    <div class="nav-row">
+      <button id="prevBtn" type="button" ${idx === 0 ? "disabled" : ""}>Poprzednie</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="checkBtn" class="primary" type="button" ${isChecked ? "disabled" : ""}>Sprawdź</button>
+        <button id="nextBtn" class="ok-btn" type="button">${idx === activeList.length - 1 ? "Zakończ rundę" : "Następne"}</button>
+      </div>
+    </div>
+  `;
+
+  container.querySelectorAll('input[name="q_' + idx + '"]').forEach(inp => {
+    inp.addEventListener("change", () => {
+      const val = parseInt(inp.value, 10);
+      if (q.multi) {
+        const cur = new Set(userAnswers[q.id] || []);
+        if (inp.checked) cur.add(val);
+        else cur.delete(val);
+        userAnswers[q.id] = [...cur];
+      } else {
+        userAnswers[q.id] = [val];
+      }
+    });
+  });
+
+  document.getElementById("checkBtn").addEventListener("click", checkCurrent);
+  document.getElementById("prevBtn").addEventListener("click", () => {
+    if (idx > 0) {
+      idx -= 1;
+      render();
+    }
+  });
+  document.getElementById("nextBtn").addEventListener("click", () => {
+    if (!isChecked && (userAnswers[q.id] || []).length > 0) {
+      checkCurrent();
+    }
+    idx += 1;
+    render();
+  });
+}
+
+modeSelect.addEventListener("change", () => startRound(null, false));
+shuffleBtn.addEventListener("click", () => startRound(activeList, true));
+restartBtn.addEventListener("click", () => startRound(null, false));
+retryMistakesBtn.addEventListener("click", () => {
+  modeSelect.value = "mistakes";
+  startRound(lastRoundMistakes, true);
+});
+
+startRound(null, false);
+</script>
+</body>
+</html>
